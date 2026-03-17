@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
     <title>Mini Tetris</title>
     <style>
         :root {
@@ -20,34 +20,58 @@
             display: flex;
             justify-content: center;
             align-items: center;
-            height: 100vh;
+            min-height: 100vh; /* Changed to min-height to allow scrolling if needed */
             margin: 0;
-            overflow: hidden;
+            overflow: hidden; /* Prevent pull-to-refresh on mobile */
+            touch-action: none; /* Prevent browser gestures */
         }
 
         .game-wrapper {
             display: flex;
+            flex-direction: column; /* Stack vertically on mobile */
             background: var(--ui-bg);
-            padding: 20px;
+            padding: 10px;
             border-radius: 8px;
             box-shadow: 0 10px 30px rgba(0,0,0,0.5);
             border: 1px solid var(--border);
+        }
+
+        /* Desktop Layout */
+        @media (min-width: 600px) {
+            .game-wrapper {
+                flex-direction: row;
+                padding: 20px;
+            }
+            .side-panel {
+                margin-left: 20px;
+            }
+            .mobile-controls {
+                display: none !important; /* Hide on desktop */
+            }
         }
 
         .game-board {
             border: 2px solid var(--border);
             border-radius: 4px;
             box-shadow: 0 0 15px rgba(0, 0, 0, 0.5) inset;
-            /* Ensures crisp pixels */
             image-rendering: pixelated;
+            display: block; /* Fix bottom spacing */
+            margin: 0 auto; /* Center on mobile */
         }
 
         .side-panel {
-            margin-left: 20px;
-            width: 150px;
+            width: 100%; /* Full width on mobile */
             display: flex;
             flex-direction: column;
-            gap: 20px;
+            gap: 15px;
+            margin-top: 15px;
+        }
+
+        @media (min-width: 600px) {
+             .side-panel {
+                 width: 150px;
+                 margin-top: 0;
+             }
         }
 
         h1 {
@@ -56,13 +80,15 @@
             color: var(--accent);
             text-transform: uppercase;
             letter-spacing: 2px;
+            text-align: center;
         }
 
         .stat-box {
             background: #16162b;
-            padding: 15px;
+            padding: 10px;
             border-radius: 4px;
             border: 1px solid var(--border);
+            text-align: center;
         }
 
         .stat-label {
@@ -78,14 +104,19 @@
             font-weight: bold;
         }
 
-        .controls {
+        .controls-hint {
             font-size: 0.75rem;
             color: #666;
             line-height: 1.5;
-            margin-top: auto;
+            text-align: center;
+            display: none; /* Hidden on mobile, shown on desktop */
+        }
+        
+        @media (min-width: 600px) {
+            .controls-hint { display: block; }
         }
 
-        .controls kbd {
+        .controls-hint kbd {
             background: #000;
             padding: 2px 6px;
             border-radius: 3px;
@@ -96,13 +127,14 @@
             background: var(--accent);
             color: white;
             border: none;
-            padding: 10px;
+            padding: 12px;
             border-radius: 4px;
             cursor: pointer;
             font-weight: bold;
             text-transform: uppercase;
             letter-spacing: 1px;
             transition: transform 0.1s;
+            width: 100%;
         }
 
         .btn:active {
@@ -112,8 +144,45 @@
         #next-canvas {
             background: #000;
             border-radius: 4px;
-            margin-top: 5px;
+            margin: 0 auto; /* Center preview */
+            display: block;
         }
+
+        /* --- MOBILE CONTROLS --- */
+        .mobile-controls {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+            margin-top: 20px;
+            padding: 10px;
+            background: rgba(0,0,0,0.2);
+            border-radius: 8px;
+        }
+
+        .ctrl-btn {
+            background: #2d2d44;
+            color: white;
+            border: 1px solid #444;
+            border-radius: 8px;
+            font-size: 1.5rem;
+            padding: 15px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            user-select: none; /* Prevent text selection */
+            -webkit-user-select: none;
+            touch-action: manipulation;
+        }
+
+        .ctrl-btn:active {
+            background: var(--accent);
+            transform: scale(0.95);
+        }
+        
+        .ctrl-btn.wide {
+            grid-column: span 2;
+        }
+
     </style>
 </head>
 <body>
@@ -121,8 +190,20 @@
     <div class="game-wrapper">
         <div>
             <h1>Tetris</h1>
-            <!-- FIXED: Height changed from 400 to 480 (20 rows * 24px) -->
-            <canvas id="tetris" width="240" height="480" class="game-board"></canvas>
+            <canvas id="tetris" width="240" height="432" class="game-board"></canvas>
+            
+            <!-- MOBILE CONTROLS -->
+            <div class="mobile-controls">
+                <button class="ctrl-btn" id="btn-left">◀</button>
+                <button class="ctrl-btn" id="btn-rotate">↻</button>
+                <button class="ctrl-btn" id="btn-right">▶</button>
+                <button class="ctrl-btn" id="btn-drop">▼</button>
+                <!-- Bottom Row -->
+                <button class="ctrl-btn wide" id="btn-down">Down</button>
+                <button class="ctrl-btn wide" id="btn-start-mobile">Start</button>
+            </div>
+            <!-- END MOBILE CONTROLS -->
+
         </div>
         
         <div class="side-panel">
@@ -138,11 +219,12 @@
 
             <button id="start-btn" class="btn">Start Game</button>
 
-            <div class="controls">
+            <div class="controls-hint">
                 <kbd>←</kbd> <kbd>→</kbd> Move<br>
                 <kbd>↑</kbd> Rotate<br>
                 <kbd>↓</kbd> Soft Drop<br>
-                <kbd>Space</kbd> Hard Drop
+                <kbd>Space</kbd> Hard Drop<br>
+                <kbd>Enter</kbd> Start/Restart
             </div>
         </div>
     </div>
@@ -154,9 +236,17 @@
         const nextContext = nextCanvas.getContext('2d');
         const scoreElement = document.getElementById('score');
         const startBtn = document.getElementById('start-btn');
+        
+        // Mobile Buttons
+        const btnLeft = document.getElementById('btn-left');
+        const btnRight = document.getElementById('btn-right');
+        const btnDown = document.getElementById('btn-down');
+        const btnRotate = document.getElementById('btn-rotate');
+        const btnDrop = document.getElementById('btn-drop');
+        const btnStartMobile = document.getElementById('btn-start-mobile');
 
         const COLS = 10;
-        const ROWS = 20;
+        const ROWS = 18;
         const BLOCK_SIZE = 24; 
         const NEXT_SIZE = 20;
 
@@ -314,6 +404,14 @@
             }
         }
 
+        function hardDrop() {
+            while (!collide(board, player)) {
+                player.pos.y++;
+            }
+            player.pos.y--;
+            playerDrop();
+        }
+
         function resetPlayer() {
             const pieces = 'ILJOTSZ'; 
             const randomIndex = pieces.length * Math.random() | 0;
@@ -338,6 +436,7 @@
                 isPaused = true;
                 cancelAnimationFrame(animationId);
                 startBtn.innerText = "Start Game";
+                btnStartMobile.innerText = "Start";
             }
         }
 
@@ -375,33 +474,16 @@
             animationId = requestAnimationFrame(update);
         }
 
-        document.addEventListener('keydown', event => {
-            if (isPaused) return;
-            
-            switch(event.keyCode) {
-                case 37: // Left
-                    playerMove(-1);
-                    break;
-                case 39: // Right
-                    playerMove(1);
-                    break;
-                case 40: // Down
-                    playerDrop();
-                    break;
-                case 32: // Space
-                    while (!collide(board, player)) {
-                        player.pos.y++;
-                    }
-                    player.pos.y--;
-                    playerDrop();
-                    break;
-                case 38: // Up
-                    playerRotate(1);
-                    break;
-            }
-        });
+        // --- CONTROLS ---
 
-        startBtn.addEventListener('click', () => {
+        // Helper to prevent double triggers and focus issues
+        function triggerAction(action) {
+            if (!isPaused) {
+                action();
+            }
+        }
+        
+        function startGame() {
             if (isPaused) {
                 board = createBoard(COLS, ROWS);
                 score = 0;
@@ -413,12 +495,53 @@
                 resetPlayer();
                 update();
                 startBtn.innerText = "Restart";
-            } else {
-                cancelAnimationFrame(animationId);
-                isPaused = true;
-                startBtn.innerText = "Start Game";
+                btnStartMobile.innerText = "Restart";
+            }
+            // Remove focus from button to prevent Spacebar interference
+            document.activeElement.blur();
+        }
+
+        // Desktop Keyboard Controls
+        document.addEventListener('keydown', event => {
+            // Use Enter for Start/Restart
+            if (event.key === 'Enter') {
+                startGame();
+                return;
+            }
+
+            if (isPaused) return;
+            
+            switch(event.key) {
+                case 'ArrowLeft': // Left
+                    triggerAction(() => playerMove(-1));
+                    break;
+                case 'ArrowRight': // Right
+                    triggerAction(() => playerMove(1));
+                    break;
+                case 'ArrowDown': // Down
+                    triggerAction(playerDrop);
+                    break;
+                case ' ': // Space (Hard Drop)
+                    event.preventDefault(); // Prevent scrolling/clicking buttons
+                    triggerAction(hardDrop);
+                    break;
+                case 'ArrowUp': // Up (Rotate)
+                    triggerAction(() => playerRotate(1));
+                    break;
             }
         });
+
+        // Button Listeners (Desktop)
+        startBtn.addEventListener('click', startGame);
+
+        // Mobile Touch Listeners
+        // Using pointerdown for better responsiveness than click
+        btnLeft.addEventListener('pointerdown', (e) => { e.preventDefault(); triggerAction(() => playerMove(-1)); });
+        btnRight.addEventListener('pointerdown', (e) => { e.preventDefault(); triggerAction(() => playerMove(1)); });
+        btnDown.addEventListener('pointerdown', (e) => { e.preventDefault(); triggerAction(playerDrop); });
+        btnRotate.addEventListener('pointerdown', (e) => { e.preventDefault(); triggerAction(() => playerRotate(1)); });
+        btnDrop.addEventListener('pointerdown', (e) => { e.preventDefault(); triggerAction(hardDrop); });
+        btnStartMobile.addEventListener('pointerdown', (e) => { e.preventDefault(); startGame(); });
 
         // Initial setup
         board = createBoard(COLS, ROWS);
