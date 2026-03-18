@@ -190,17 +190,17 @@
     <div class="game-wrapper">
         <div>
             <h1>Tetris</h1>
-            <canvas id="tetris" width="240" height="425" class="game-board"></canvas>
+            <canvas id="tetris" width="240" height="400" class="game-board"></canvas>
             
             <!-- MOBILE CONTROLS -->
             <div class="mobile-controls">
                 <button class="ctrl-btn" id="btn-left">◀</button>
                 <button class="ctrl-btn" id="btn-rotate">↻</button>
-                <button class="ctrl-btn wide" id="btn-down">▼</button>
+                <button class="ctrl-btn" id="btn-down">▼</button>
                 <button class="ctrl-btn" id="btn-right">▶</button>
 
                 <!-- Bottom Row -->                
-				<button class="ctrl-btn" id="btn-drop">Down</button>
+				<button class="ctrl-btn wide" id="btn-drop">Down</button>
                 <button class="ctrl-btn wide" id="btn-start-mobile">Start</button>
             </div>
             <!-- END MOBILE CONTROLS -->
@@ -247,8 +247,8 @@
         const btnStartMobile = document.getElementById('btn-start-mobile');
 
         const COLS = 10;
-        const ROWS = 17;
-        const BLOCK_SIZE = 24; 
+        const ROWS = 20;
+        const BLOCK_SIZE = 20; 
         const NEXT_SIZE = 20;
 
         const COLORS = [
